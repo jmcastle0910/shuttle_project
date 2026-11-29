@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}좌석 선택{% endblock %}
+{% block content %}
+<section class="subpage-heading"><div><span class="eyebrow accent">SELECT A SEAT</span><h1>좌석을 선택해 주세요</h1><p>{{ inst.route_name }} · {{ inst.operation_date }}</p></div><div class="heading-symbol" aria-hidden="true">SEAT</div></section>
+
+{% if inst.route_type == 'PAID' %}<div class="roundtrip-notice"><strong>{{ '왕복 승차권' if inst.direction == 'TO_SCHOOL' else '17:30 하교 승차권' }}</strong><span>{{ '선택한 좌석으로 등교편과 17:30 하교편이 함께 예약됩니다.' if inst.direction == 'TO_SCHOOL' else '등교편 출발 후 남은 좌석으로 예약합니다.' }}</span></div>{% endif %}
+
+<div class="seat-layout">
+    <section class="seat-card">
+        <div class="seat-legend"><span><i class="seat-sample available"></i>선택 가능</span><span><i class="seat-sample selected"></i>선택 좌석</span><span><i class="seat-sample occupied"></i>예약 완료</span></div>
+        <div class="bus-front"><span>운전석</span><strong>버스 앞쪽</strong></div>
+        <form method="POST" action="{{ url_for('reserve', instance_id=inst.instance_id) }}" id="seat-form">
+            <input type="hidden" name="instance_id" value="{{ inst.instance_id }}">
+            <div class="seat-grid">
+            {% for seat in seats %}
+                <label class="seat {% if seat.is_occupied %}occupied{% endif %}">
+                    <input type="radio" name="seat_number" value="{{ seat.seat_number }}" {% if seat.is_occupied %}disabled{% endif %} required>
+                    <span>{{ seat.seat_number }}</span>
+                </label>
+                {% if loop.index % 4 == 2 %}<span class="aisle" aria-hidden="true"></span>{% endif %}
+            {% endfor %}
+            </div>
+        </form>
+    </section>
+    <aside class="booking-summary">
+        <span class="eyebrow light">BOOKING SUMMARY</span><h2>{{ inst.route_name }}</h2>
+        <dl><div><dt>운행일</dt><dd>{{ inst.operation_date }}</dd></div><div><dt>출발 시간</dt><dd>{{ inst.departure_time }}</dd></div><div><dt>탑승 장소</dt><dd>{{ inst.departure_place }}</dd></div><div><dt>선택 좌석</dt><dd id="selected-seat">선택 전</dd></div></dl>
+        <button type="submit" form="seat-form" class="btn btn-accent btn-block">{{ '왕복 좌석 예약하기' if inst.direction == 'TO_SCHOOL' else '하교 좌석 예약하기' }}</button><a class="summary-back" href="{{ url_for('index') }}">← 예약 홈으로 돌아가기</a>
+    </aside>
+</div>
+<script>document.querySelectorAll('input[name="seat_number"]').forEach((input) => input.addEventListener('change', () => { document.getElementById('selected-seat').textContent = input.value + '번'; }));</script>
+{% endblock %}

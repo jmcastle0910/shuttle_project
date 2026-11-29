@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}내 승차권{% endblock %}
+{% block content %}
+<section class="subpage-heading">
+    <div><span class="eyebrow accent">MY BOARDING PASS</span><h1>내 승차권</h1><p>예약 내역과 탑승 상태를 한눈에 확인하세요.</p></div>
+    <div class="heading-symbol" aria-hidden="true">TICKET</div>
+</section>
+
+<section class="noshow-policy-card" aria-label="노쇼 정책">
+    <div class="noshow-score"><span>현재 노쇼</span><strong>{{ noshow_count }}<small>/3회</small></strong></div>
+    <div><span class="eyebrow accent">NO-SHOW POLICY</span><h2>무료 셔틀 노쇼 정책</h2><p>무료 셔틀은 출발 시각까지 체크인하지 않으면 노쇼 1회가 누적되며, 3회부터 7일간 무료 셔틀 예약이 제한됩니다.</p><small>유료 셔틀은 운임을 지불하는 노선이므로 노쇼 횟수와 이용 제한 대상에 포함되지 않습니다.</small></div>
+</section>
+
+<div class="ticket-grid">
+{% for t in tickets %}
+<article class="ticket-card">
+    <div class="ticket-top">
+        <div><div class="ticket-labels"><span class="type-badge {{ t.route_type|lower }}">{{ '무료 셔틀' if t.route_type == 'FREE' else '유료 왕복 · 등교' if t.direction == 'TO_SCHOOL' and t.booking_group_token else '유료 왕복 · 하교' if t.booking_group_token else '유료 하교' }}</span><span class="status-badge status-{{ t.status|lower }}">{{ {'RESERVED':'예약 완료','CHECKED_IN':'탑승 완료','NOSHOW':'노쇼','CANCELLED':'취소됨'}[t.status] }}</span></div><h2>{{ t.route_name }}</h2></div>
+    </div>
+    <div class="ticket-route">
+        <div><small>FROM</small><strong>{{ t.departure_place }}</strong></div><span>→</span><div><small>TO</small><strong>{{ t.arrival_place }}</strong></div>
+    </div>
+    <dl class="ticket-info">
+        <div><dt>탑승일</dt><dd>{{ t.operation_date }}</dd></div><div><dt>출발 시간</dt><dd>{{ t.departure_time }}</dd></div>
+        <div><dt>{{ '탑승 순번' if t.route_type == 'FREE' else '좌석 번호' }}</dt><dd>{{ t.boarding_order if t.route_type == 'FREE' else t.seat_number }}번</dd></div>
+    </dl>
+    {% if t.status == 'RESERVED' %}
+    <div class="ticket-actions {% if t.route_type == 'PAID' %}paid-actions{% else %}free-actions{% endif %}">
+        <form method="POST" action="{{ url_for('checkin', qr_token=t.qr_code_token) }}"><button class="btn btn-primary">탑승 체크인</button></form>
+        {% if t.route_type == 'PAID' and t.direction == 'TO_HOME' and t.inbound_status == 'RESERVED' %}
+        <button class="btn btn-ghost" type="button" disabled title="등교 탑승 후 하교편만 취소할 수 있습니다">등교 후 취소 가능</button>
+        {% else %}
+        <form method="POST" action="{{ url_for('cancel', reservation_id=t.reservation_id) }}"><button class="btn btn-ghost" onclick="return confirm('예약을 취소하시겠습니까?');">예약 취소</button></form>
+        {% endif %}
+        {% if t.route_type == 'PAID' %}<button class="btn btn-transfer" type="button" data-transfer-target="transfer-{{ t.reservation_id }}">승차권 양도</button>{% endif %}
+    </div>
+    {% if t.route_type == 'PAID' %}
+    <form class="transfer-form" id="transfer-{{ t.reservation_id }}" method="POST" action="{{ url_for('transfer', reservation_id=t.reservation_id) }}" hidden>
+        <p>셔틀 서비스에 등록된 학생만 양도받을 수 있습니다. 학번과 이름이 저장된 정보와 모두 일치해야 합니다.</p>
+        <div><label for="recipient-id-{{ t.reservation_id }}">받는 학생 학번</label><input id="recipient-id-{{ t.reservation_id }}" name="recipient_id" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" placeholder="학번 8자리" required></div>
+        <div><label for="recipient-name-{{ t.reservation_id }}">받는 학생 이름</label><input id="recipient-name-{{ t.reservation_id }}" name="recipient_name" maxlength="30" placeholder="이름" required></div>
+        <button class="btn btn-accent" type="submit" onclick="return confirm('입력한 학생에게 승차권을 양도하시겠습니까?');">양도 확정</button>
+    </form>
+    {% endif %}
+    {% endif %}
+</article>
+{% else %}
+<div class="empty-panel"><span class="empty-icon">TICKET</span><h2>아직 발권된 승차권이 없습니다</h2><p>운행 시간표에서 원하는 셔틀을 예약해 보세요.</p><a class="btn btn-primary" href="{{ url_for('index') }}">예약하러 가기</a></div>
+{% endfor %}
+</div>
+<script>
+document.querySelectorAll('[data-transfer-target]').forEach((button) => {
+    button.addEventListener('click', () => {
+        const form = document.getElementById(button.dataset.transferTarget);
+        form.hidden = !form.hidden;
+        button.textContent = form.hidden ? '승차권 양도' : '양도 입력 닫기';
+    });
+});
+</script>
+{% endblock %}

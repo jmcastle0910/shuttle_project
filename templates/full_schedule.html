@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}전체 시간표{% endblock %}
+{% block content %}
+<section class="subpage-heading">
+    <div><span class="eyebrow accent">ROUTE SCHEDULE</span><h1>전체 셔틀 시간표</h1><p>요일을 먼저 선택한 뒤 등교 출발지 또는 하교 도착지를 골라 확인하세요.</p></div>
+    <div class="heading-symbol" aria-hidden="true">BUS</div>
+</section>
+
+<nav class="day-tabs" aria-label="요일 선택">
+    {% for day_code, day_kor in day_names.items() %}<a class="{% if day_code == target_day %}active{% endif %}" href="{{ url_for('full_schedule', day=day_code, direction=direction) }}">{{ day_kor }}</a>{% endfor %}
+</nav>
+
+<section class="schedule-filter" aria-label="노선 필터">
+    <div class="filter-sequence"><span class="done">1</span><strong>{{ day_names[target_day] }}</strong><i>→</i><span>2</span><strong>방향·장소 선택</strong></div>
+    <div class="route-filter-controls">
+        <div class="direction-switch" role="group" aria-label="이동 방향 선택">
+            <a class="{% if direction == 'TO_SCHOOL' %}active{% endif %}" href="{{ url_for('full_schedule', day=target_day, direction='TO_SCHOOL') }}"><b>등교</b><small>출발지 → 경동대</small></a>
+            <a class="{% if direction == 'TO_HOME' %}active{% endif %}" href="{{ url_for('full_schedule', day=target_day, direction='TO_HOME') }}"><b>하교</b><small>경동대 → 도착지</small></a>
+        </div>
+        <form class="place-filter" method="get" action="{{ url_for('full_schedule') }}">
+            <input type="hidden" name="day" value="{{ target_day }}">
+            <input type="hidden" name="direction" value="{{ direction }}">
+            <label for="schedule-place">{{ '출발지 선택' if direction == 'TO_SCHOOL' else '도착지 선택' }}</label>
+            <div><select id="schedule-place" name="place" onchange="this.form.submit()">
+                <option value="">{{ '전체 출발지' if direction == 'TO_SCHOOL' else '전체 도착지' }}</option>
+                {% for place in place_options %}<option value="{{ place }}" {% if place == selected_place %}selected{% endif %}>{{ place }}</option>{% endfor %}
+            </select></div>
+        </form>
+    </div>
+</section>
+
+<div class="table-card">
+    <div class="table-toolbar"><div><strong>{{ day_names[target_day] }} · {{ '등교' if direction == 'TO_SCHOOL' else '하교' }}{% if selected_place %} · {{ selected_place }}{% endif %}</strong><span>총 {{ schedules|length }}개 운행</span></div><span class="toolbar-guide"><b>☆</b> 버튼을 누르면 예약 홈에 표시됩니다.</span></div>
+    <div class="table-scroll"><table class="schedule-table">
+        <thead><tr><th>구분</th><th>노선</th><th>출발</th><th>운행 구간</th><th>즐겨찾기</th></tr></thead>
+        <tbody>
+        {% for s in schedules %}
+        <tr>
+            <td><span class="type-badge {{ s.route_type|lower }}">{{ '무료' if s.route_type == 'FREE' else '유료 왕복' if s.direction == 'TO_SCHOOL' else '유료 하교' }}</span></td>
+            <td><strong>{{ s.route_name }}</strong></td><td class="time-cell">{{ s.departure_time }}</td>
+            <td><span class="route-text">{{ s.departure_place }} <b>→</b> {{ s.arrival_place }}</span></td>
+            <td><button type="button" class="fav-btn {% if s.schedule_id in user_favs %}selected{% endif %}" data-schedule-id="{{ s.schedule_id }}" data-target-day="{{ target_day }}">{% if s.schedule_id in user_favs %}★ 저장됨{% else %}☆ 저장{% endif %}</button></td>
+        </tr>
+        {% else %}<tr><td colspan="5"><div class="empty-state"><strong>선택한 조건의 운행 일정이 없습니다.</strong><p>다른 요일이나 장소를 선택해 주세요.</p></div></td></tr>{% endfor %}
+        </tbody>
+    </table></div>
+</div>
+
+<script>
+document.querySelectorAll('.fav-btn').forEach((button) => {
+    button.addEventListener('click', async function () {
+        this.disabled = true;
+        try {
+            const response = await fetch('{{ url_for("toggle_favorite") }}', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({schedule_id: this.dataset.scheduleId, target_day: this.dataset.targetDay})
+            });
+            const result = await response.json();
+            if (!response.ok || result.status !== 'success') throw new Error(result.message || '처리하지 못했습니다.');
+            const added = result.action === 'added';
+            this.classList.toggle('selected', added);
+            this.textContent = added ? '★ 저장됨' : '☆ 저장';
+        } catch (error) { alert(error.message); }
+        finally { this.disabled = false; }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0b3478">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/kdu-emblem.png') }}">
+    <title>{% block title %}KDU 셔틀{% endblock %} | 경동대학교</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="{% if not session.get('user_id') %}auth-page{% endif %}">
+    <header class="site-header">
+        <div class="utility-bar"><div class="container utility-inner"><span>METROPOL CAMPUS</span><span>학생 이동을 더 편리하게</span></div></div>
+        <div class="container header-inner">
+            <a class="brand" href="{{ url_for('index') if session.get('user_id') else url_for('login') }}" aria-label="KDU 셔틀 홈">
+                <span class="brand-mark"><img src="{{ url_for('static', filename='images/kdu-emblem.png') }}" alt="경동대학교 KDU 엠블럼"></span>
+                <span class="brand-copy"><strong>경동대학교</strong><small>SHUTTLE SERVICE</small></span>
+            </a>
+            {% if session.get('user_id') %}
+            <nav class="main-nav" aria-label="주 메뉴">
+                <a class="{% if request.endpoint == 'index' %}active{% endif %}" href="{{ url_for('index') }}">예약 홈</a>
+                <a class="{% if request.endpoint == 'full_schedule' %}active{% endif %}" href="{{ url_for('full_schedule') }}">전체 시간표</a>
+                <a class="{% if request.endpoint == 'my_tickets' %}active{% endif %}" href="{{ url_for('my_tickets') }}">내 승차권</a>
+            </nav>
+            <div class="user-menu">
+                <span class="user-avatar">{{ session.get('name', '학')[0] }}</span>
+                <span class="user-detail"><strong>{{ session.get('name') }}</strong><small>{{ session.get('user_id') }} · 노쇼 {{ noshow_count }}회</small></span>
+                <a class="logout-link" href="{{ url_for('logout') }}">로그아웃</a>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+    <main class="page-shell"><div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}
+        <div class="flash-stack" aria-live="polite">{% for category, message in messages %}<div class="flash flash-{{ category }}"><span>{{ '✓' if category == 'success' else '!' }}</span>{{ message }}</div>{% endfor %}</div>
+        {% endif %}{% endwith %}
+        {% if session.get('user_id') and reservation_blocked %}
+        <div class="penalty-banner" role="alert"><span>!</span><div><strong>노쇼 누적 {{ noshow_count }}회로 무료 셔틀 예약이 제한되었습니다.</strong><p>{{ suspended_until }}까지 무료 예약 버튼은 사용할 수 없습니다. 유료 셔틀 예약과 유료 노선의 노쇼에는 제한이 적용되지 않습니다.</p></div></div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </div></main>
+    <footer class="site-footer"><div class="container footer-inner"><div><strong>KYUNGDONG UNIVERSITY</strong><span>경동대학교 메트로폴캠퍼스</span></div><p>경기도 양주시 경동대학로 27 · 학생 셔틀 예약 서비스</p></div></footer>
+</body>
+</html>

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}학생 로그인{% endblock %}
+{% block content %}
+<section class="login-layout">
+    <div class="login-hero">
+        <span class="eyebrow light">KDU METROPOL CAMPUS</span>
+        <h1>오늘의 통학을<br>더 가볍게.</h1>
+        <p>기다림 없이 시간표를 확인하고<br>나에게 맞는 셔틀을 예약하세요.</p>
+        <div class="hero-route"><span>양주 · 의정부 · 도봉산</span><span class="route-line"></span><strong>KDU</strong></div>
+    </div>
+    <div class="login-card">
+        <div class="login-heading"><span class="eyebrow">STUDENT LOGIN</span><h2>셔틀 예약 로그인</h2><p>경동대학교 학생 정보를 입력해 주세요.</p></div>
+        <form method="POST" class="form-stack">
+            <label for="student_id">학번</label>
+            <div class="input-wrap"><span aria-hidden="true">ID</span><input id="student_id" type="text" name="student_id" placeholder="학번 8자리를 입력하세요" inputmode="numeric" autocomplete="username" required></div>
+            <label for="name">이름</label>
+            <div class="input-wrap"><span aria-hidden="true">이름</span><input id="name" type="text" name="name" placeholder="이름을 입력하세요" autocomplete="name" required></div>
+            <button type="submit" class="btn btn-primary btn-block">셔틀 서비스 시작하기 <span>→</span></button>
+        </form>
+        <div class="login-help"><span>테스트 계정</span><strong>20260001 / 홍길동</strong></div>
+    </div>
+</section>
+{% endblock %}

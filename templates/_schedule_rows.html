@@ -1,0 +1,12 @@
+{% macro table_rows(schedules, favorite=false, blocked=false) %}
+{% for s in schedules %}
+<tr>
+    {% if favorite %}<td><strong>{{ s.operation_date[-5:] }}</strong></td>{% endif %}
+    <td><span class="type-badge {{ s.route_type|lower }}">{{ '무료' if s.route_type == 'FREE' else '유료 왕복' if s.direction == 'TO_SCHOOL' else '유료 하교' }}</span> <span class="direction-badge {{ s.direction|lower }}">{{ '등교' if s.direction == 'TO_SCHOOL' else '하교' }}</span></td>
+    <td><strong>{{ s.route_name }}</strong></td><td class="time-cell">{{ s.departure_time }}</td>
+    <td><span class="route-text">{{ s.departure_place }} <b>→</b> {{ s.arrival_place }}</span></td>
+    <td><strong>{{ s.total_capacity - s.booked_count }}</strong><small> / {{ s.total_capacity }}</small></td>
+    <td>{% if blocked and s.route_type == 'FREE' %}<button class="btn btn-small btn-disabled" type="button" disabled title="노쇼 누적으로 무료 셔틀 예약이 제한되었습니다">무료 예약 제한</button>{% elif s.booked_count >= s.total_capacity %}<span class="sold-out">마감</span>{% elif s.route_type == 'FREE' %}<form method="POST" action="{{ url_for('reserve', instance_id=s.instance_id) }}"><button class="btn btn-small btn-primary" onclick="return confirm('무료 셔틀을 예약하시겠습니까?');">예약</button></form>{% else %}<a class="btn btn-small btn-outline" href="{{ url_for('reserve', instance_id=s.instance_id) }}">{{ '왕복 좌석선택' if s.direction == 'TO_SCHOOL' else '하교 좌석선택' }}</a>{% endif %}</td>
+</tr>
+{% endfor %}
+{% endmacro %}
